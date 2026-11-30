@@ -1,0 +1,97 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>IM TIPS</title>
+<style>
+:root{--r:#E2574C;--rd:#C4413A;--g:#EEF0F1;--gd:#D5D8DA;--t:#3a3a3a}
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,sans-serif;background:var(--g);color:var(--t)}
+header{position:sticky;top:0;z-index:5;background:var(--r);color:#fff;padding:max(12px,env(safe-area-inset-top)) 14px 12px;display:flex;align-items:center;gap:8px}
+header h1{flex:1;font-size:20px;margin:0;cursor:pointer}header small{display:block;font-size:11px;font-weight:400;opacity:.9}
+button{border:0;border-radius:20px;padding:9px 14px;font-size:15px;background:#fff;color:var(--rd);font-weight:600}
+button.p{background:var(--r);color:#fff}button.s{padding:5px 9px;background:var(--gd);color:var(--t)}
+header button.on{background:#333;color:#fff}
+main{padding:14px;max-width:700px;margin:auto}
+.card{background:#fff;border-radius:16px;padding:14px;margin-bottom:12px;box-shadow:0 2px 6px #0001}
+.item{display:flex;align-items:center;gap:12px;cursor:pointer;border-left:6px solid var(--r)}
+.item b{flex:1;font-size:17px}.thumb{width:56px;height:56px;border-radius:12px;background:var(--g);object-fit:cover;overflow:hidden;flex:none}
+.hero{width:100%;height:190px;border-radius:12px;object-fit:cover;background:var(--g);display:block;margin-bottom:10px}
+h2{color:var(--rd);margin:4px 0 8px}table{width:100%;border-collapse:collapse;font-size:14px}
+th{background:var(--r);color:#fff;text-align:left;padding:8px}td{padding:8px;border-bottom:1px solid var(--gd);vertical-align:top}
+.b{display:inline-block;padding:3px 9px;border-radius:12px;color:#fff;font-weight:700;white-space:nowrap}.U{background:#d0453c}.D{background:#6b7a86}
+input,textarea,select{width:100%;font:inherit;padding:7px;border:2px solid var(--r);border-radius:8px;background:#fff7f6;margin:2px 0}
+textarea{min-height:100px}.note{font-size:12px;color:#777}.row{display:flex;gap:6px;flex-wrap:wrap;align-items:center;border-bottom:1px solid var(--gd);padding:6px 0}
+.row input{flex:1 1 40%}.row select{width:auto}.log div{border-bottom:1px solid var(--gd);padding:6px 0;font-size:14px}
+</style></head><body>
+<header><h1 onclick="go('home')">🔧 IM TIPS<small>Injection molding troubleshooting · PP / PE</small></h1>
+<button onclick="go('guide')">?</button><button onclick="go('log')">Log</button><button id="eb" onclick="tog()">Edit</button></header>
+<main id="app"></main><input type="file" id="f" accept="image/*" hidden>
+<script>
+const U='U',D='D';
+const DEF=[
+{n:"Flash (Bavure)",s:'<path d="M80 50h14M78 62l12 8M78 38l12-8" stroke="#c44" stroke-width="3"/>',
+c:"Plastic escapes at the parting line or around inserts/cores. Typical causes: pressure too high, melt too fluid (hot), clamp force too low, worn or dirty mold faces, or shot too large. On caps it often appears on the thread/neck split line or on the tamper-band bridges.",
+p:[["Holding pressure",D,"Often the first lever to reduce flash"],["Injection pressure / limit",D,""],["Switch-over position (V→P)",D,"Switch earlier so the cavity is not over-filled"],["Melt temperature",D,"Lower in 5 °C steps"],["Injection speed",D,"Last 10% of fill especially"],["Clamp force",U,"Only if mold is healthy"],["Shot size",D,""],["Mold parting line",D,"Clean / inspect wear (not a setting)"]]},
+{n:"Shrinkage / Sink marks (Retrait)",s:'<ellipse cx="50" cy="50" rx="14" ry="7" fill="#999"/>',
+c:"Material shrinks in thick sections and the cavity is not packed enough. Causes: low holding pressure/time, gate freezing too early, melt or mold too hot, insufficient cushion. On caps: thick top panel or thread root.",
+p:[["Holding pressure",U,""],["Holding time",U,"Until gate seals (check part weight)"],["Cushion / shot size",U,"Keep 3–6 mm cushion"],["Cooling time",U,""],["Melt temperature",D,""],["Mold temperature",D,"Cool the thick zone"],["Injection speed",D,""]]},
+{n:"Part too big",s:'<circle cx="50" cy="50" r="42" fill="none" stroke="#c44" stroke-width="3" stroke-dasharray="5"/>',
+c:"Part is over-packed or has shrunk too little: excessive holding pressure/time, mold too hot or melt too cold (less shrinkage), short cooling before ejection. Always check against the mold temperature and the part weight.",
+p:[["Holding pressure",D,""],["Holding time",D,""],["Shot size / switch-over",D,"Reduce over-packing"],["Mold temperature",D,"Lower temp = more shrinkage"],["Melt temperature",U,"Higher melt = more shrinkage"],["Cooling time",U,"Let it shrink before ejection"]]},
+{n:"Part too small",s:'<circle cx="50" cy="50" r="22" fill="none" stroke="#c44" stroke-width="3" stroke-dasharray="5"/>',
+c:"Too much shrinkage or not enough material packed: low holding pressure/time, melt too hot, mold too cold. PE and PP shrink 1.5–3%, so small setting changes are visible on cap diameter and height.",
+p:[["Holding pressure",U,""],["Holding time",U,""],["Shot size / cushion",U,""],["Mold temperature",U,"Higher temp = less shrinkage"],["Melt temperature",D,""],["Cooling time",D,"Less time in mold before ejection"]]},
+{n:"Incomplete part (Short shot)",s:'<path d="M50 50L90 25 90 75z" fill="#fff"/>',
+c:"Cavity not completely filled. Causes: not enough material, injection pressure/speed too low, melt or mold too cold, blocked nozzle or gate, vents clogged, non-return valve leaking. On caps: thin skirt/tamper band is last to fill.",
+p:[["Shot size / dosing",U,""],["Injection speed",U,""],["Injection pressure limit",U,""],["Melt temperature",U,"Raise in 5 °C steps"],["Mold temperature",U,""],["Switch-over position",D,"Switch later"],["Vents / nozzle / check valve",U,"Clean / inspect (not a setting)"]]},
+{n:"Burn marks (Brûlure)",s:'<circle cx="64" cy="42" r="9" fill="#5a3a2a"/>',
+c:"Trapped air compressed (diesel effect) or overheated material, usually at end of fill or at weld lines. Causes: fast injection, poor venting, melt too hot, long residence time, high screw speed/back pressure.",
+p:[["Injection speed (end of fill)",D,""],["Melt temperature",D,""],["Back pressure",D,"Less shear heating"],["Screw speed",D,""],["Residence time / shot size",D,"Use a smaller barrel or faster cycle"],["Mold vents",U,"Clean / deepen (not a setting)"]]},
+{n:"Bubbles / Voids (Bulle)",s:'<circle cx="40" cy="45" r="5" fill="#fff" stroke="#888"/><circle cx="60" cy="56" r="4" fill="#fff" stroke="#888"/>',
+c:"Two types: (1) gas/air/moisture bubbles (small, near surface) from fast screw speed, low back pressure or wet/contaminated resin; (2) vacuum voids in thick sections from insufficient packing.",
+p:[["Holding pressure",U,"For vacuum voids"],["Holding time",U,""],["Back pressure",U,"For gas bubbles"],["Screw speed",D,""],["Melt temperature",D,""],["Injection speed",D,""],["Decompression (suck-back)",D,"Avoid drawing in air"],["Resin dryness / regrind",U,"Check material (not a setting)"]]},
+{n:"Surplus material at gate",s:'<circle cx="50" cy="50" r="6" fill="#c44"/><path d="M50 50V28" stroke="#c44" stroke-width="3"/>',
+c:"Stringing, long or raised gate vestige. Causes: melt too hot, nozzle drool, hot-runner tip too hot, insufficient decompression, gate not frozen at mold opening.",
+p:[["Decompression (suck-back)",U,""],["Nozzle / hot-runner tip temp",D,""],["Melt temperature",D,""],["Cooling time",U,"Gate must freeze"],["Holding time",D,""],["Holding pressure",D,""]]},
+{n:"Hole at gate point",s:'<circle cx="50" cy="50" r="6" fill="#333"/>',
+c:"Gate area is hollow or open, with a crater or pinhole. Causes: gate freezes before packing, too much decompression, cold slug, over-heated gate or insufficient holding time.",
+p:[["Holding time",U,""],["Holding pressure",U,""],["Decompression (suck-back)",D,""],["Hot-runner tip temperature",D,"If gate stays molten"],["Melt temperature",D,""],["Cooling time",U,""]]},
+{n:"Warpage on thin walls",s:'<path d="M18 52q16-22 32 0t32 0" fill="none" stroke="#c44" stroke-width="4"/>',
+c:"Uneven shrinkage or internal stress distorts thin walls (ovality of caps, skirt out of round). Causes: uneven mold cooling, hot ejection, over-packing, too fast filling.",
+p:[["Cooling time",U,""],["Mold temperature balance",U,"Equalize core/cavity"],["Holding pressure",D,"Reduce stress"],["Melt temperature",D,""],["Injection speed",U,"Fill thin walls before freezing"],["Ejection speed",D,""]]},
+{n:"Poor color mixing",s:'<path d="M22 40q22 12 56-4M22 62q26-12 56 4" fill="none" stroke="#c44" stroke-width="5"/>',
+c:"Streaks or marbling. Causes: low back pressure/screw speed, melt too cold, masterbatch dosage too low or incompatible, worn screw or no mixing head.",
+p:[["Back pressure",U,""],["Screw speed",U,""],["Melt temperature",U,""],["Masterbatch dosage",U,"Check supplier ratio"],["Mixing nozzle / screw",U,"Mixing section (not a setting)"]]}];
+let S;try{S=JSON.parse(localStorage.getItem('imtips'))}catch(e){}
+if(!S||!S.d)S={d:JSON.parse(JSON.stringify(DEF)),log:[{t:new Date().toLocaleString(),m:"Initial content (v1.0)"}]};
+let E=false,V='home',cur=0,snap='';
+const A=document.getElementById('app'),save=()=>{try{localStorage.setItem('imtips',JSON.stringify(S))}catch(e){alert('Storage full: use smaller images')}};
+const esc=s=>String(s||'').replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;');
+const svg=d=>'data:image/svg+xml;utf8,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" fill="#EEF0F1"/><circle cx="50" cy="50" r="32" fill="#D5D8DA" stroke="#888" stroke-width="3"/><circle cx="50" cy="50" r="24" fill="none" stroke="#bbb"/>'+(d.s||'')+'</svg>');
+const im=d=>d.i||svg(d);
+function collect(){if(V!='detail'||!E)return;const d=S.d[cur];d.n=document.getElementById('n').value;d.c=document.getElementById('c').value;
+d.p=[...document.querySelectorAll('.row')].map(r=>[r.children[0].value,r.children[1].value,r.children[2].value])}
+function tog(){collect();if(E){const ch=S.d.filter((d,i)=>JSON.stringify(d)!=JSON.stringify(JSON.parse(snap)[i]||{}));
+if(snap!=JSON.stringify(S.d)){S.log.unshift({t:new Date().toLocaleString(),m:"Edited: "+(ch.map(d=>d.n).join(', ')||'defect list')})}save();E=false}else{snap=JSON.stringify(S.d);E=true}
+document.getElementById('eb').className=E?'on':'';document.getElementById('eb').textContent=E?'Done ✓':'Edit';draw()}
+function go(v,i){collect();V=v;if(i!=null)cur=i;draw();scrollTo(0,0)}
+function mv(i,k){collect();const p=S.d[cur].p;if(p[i+k]){[p[i],p[i+k]]=[p[i+k],p[i]]}draw()}
+function addP(){collect();S.d[cur].p.push(["New parameter",U,""]);draw()}
+function delP(i){collect();S.d[cur].p.splice(i,1);draw()}
+function addD(){S.d.push({n:"New defect",c:"Describe the cause here.",p:[]});cur=S.d.length-1;V='detail';draw()}
+function delD(){if(confirm('Delete this defect?')){S.d.splice(cur,1);V='home';draw()}}
+function pick(){document.getElementById('f').click()}
+document.getElementById('f').onchange=e=>{const f=e.target.files[0];if(!f)return;collect();const r=new FileReader();r.onload=()=>{const m=new Image();m.onload=()=>{const k=Math.min(1,700/m.width),c=document.createElement('canvas');c.width=m.width*k;c.height=m.height*k;c.getContext('2d').drawImage(m,0,0,c.width,c.height);S.d[cur].i=c.toDataURL('image/jpeg',.7);draw()};m.src=r.result};r.readAsDataURL(f);e.target.value=''};
+function draw(){
+if(V=='home'){A.innerHTML='<div class="card"><b>Tap a defect</b> to see its cause and the settings to correct it.</div>'+S.d.map((d,i)=>`<div class="card item" onclick="go('detail',${i})"><img class="thumb" src="${im(d)}"><b>${esc(d.n)}</b><span style="color:var(--r);font-size:24px">›</span></div>`).join('')+(E?'<button class="p" onclick="addD()">+ Add defect</button>':'')}
+else if(V=='detail'){const d=S.d[cur];A.innerHTML=`<button onclick="go('home')">‹ Back</button><div class="card" style="margin-top:10px"><img class="hero" src="${im(d)}">`+
+(E?`<button class="s" onclick="pick()">📷 Change image</button><button class="s" onclick="delete S.d[cur].i;draw()">Default image</button><input id="n" value="${esc(d.n)}"><h2>Cause</h2><textarea id="c">${esc(d.c)}</textarea>`:`<h2>${esc(d.n)}</h2><h3 style="margin:0">Cause</h3><p>${esc(d.c)}</p>`)+
+`</div><div class="card"><h3 style="margin-top:0">Corrective settings</h3><div class="note">Top = most influential · Bottom = least influential. Change one setting at a time.</div>`+
+(E?d.p.map((p,i)=>`<div class="row"><input value="${esc(p[0])}"><select><option value="U" ${p[1]=='U'?'selected':''}>Increase</option><option value="D" ${p[1]=='D'?'selected':''}>Decrease</option></select><input placeholder="note" value="${esc(p[2])}"><button class="s" onclick="mv(${i},-1)">▲</button><button class="s" onclick="mv(${i},1)">▼</button><button class="s" onclick="delP(${i})">✕</button></div>`).join('')+'<br><button class="p" onclick="addP()">+ Add parameter</button> <button class="s" onclick="delD()">Delete defect</button>':
+`<table><tr><th>#</th><th>Parameter</th><th>Action</th></tr>${d.p.map((p,i)=>`<tr><td>${i+1}</td><td><b>${esc(p[0])}</b><div class="note">${esc(p[2])}</div></td><td><span class="b ${p[1]}">${p[1]=='U'?'▲ Increase':'▼ Decrease'}</span></td></tr>`).join('')}</table>`)+'</div>'}
+else if(V=='guide'){A.innerHTML=`<div class="card"><h2>How to use IM TIPS</h2><ol><li>On the home page, tap the defect you see on your parts.</li><li>Read the <b>cause</b> and compare with the picture.</li><li>In the table, start with the <b>top parameter</b> (most influential). <span class="b U">▲ Increase</span> or <span class="b D">▼ Decrease</span> tells you the direction.</li><li>Change <b>one setting at a time</b>, in small steps, and wait for 5–10 stable shots.</li><li>If no improvement, go to the next line.</li></ol>
+<h2>Customize</h2><ol><li>Tap <b>Edit</b> (top right): text fields, images and tables become editable. You can add, delete and reorder parameters (▲▼).</li><li>Tap <b>Done ✓</b>: everything is saved automatically.</li><li>Tap <b>Log</b> to see all changes, copy a backup, or restore one.</li></ol>
+<div class="note">Content is a general starting guide for PP/PE (bottle caps). Always follow your material datasheet, mold maker and company procedures.</div></div>`}
+else{A.innerHTML=`<div class="card log"><h2>Change log</h2>${S.log.map(l=>`<div><b>${l.t}</b><br>${esc(l.m)}</div>`).join('')||'Empty'}</div>
+<div class="card"><h2>Backup / Restore</h2><div class="note">Copy the backup text and keep it (or send it to me to update the app). To restore, paste it below.</div><textarea id="bk" readonly>${esc(JSON.stringify(S))}</textarea><button class="p" onclick="cp()">Copy backup</button><br><br><textarea id="rs" placeholder="Paste a backup here"></textarea><button class="p" onclick="rst()">Restore</button> <button class="s" onclick="rd()">Reset to default</button></div>`}}
+function cp(){const t=document.getElementById('bk');t.select();try{navigator.clipboard.writeText(t.value)}catch(e){document.execCommand('copy')}alert('Copied')}
+function rst(){try{const o=JSON.parse(document.getElementById('rs').value);if(!o.d)throw 0;S=o;S.log.unshift({t:new Date().toLocaleString(),m:"Backup restored"});save();alert('Restored');go('home')}catch(e){alert('Invalid backup')}}
+function rd(){if(confirm('Erase all your changes?')){S={d:JSON.parse(JSON.stringify(DEF)),log:[{t:new Date().toLocaleString(),m:"Reset to default"}]};save();go('home')}}
+draw();
+</script></body></html>
